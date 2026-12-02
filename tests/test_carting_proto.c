@@ -38,7 +38,7 @@ static void init(Fixture *m) {
     h.get_parameter = get; h.get_parameter_info = parameter_info; h.set_parameter = set; h.clear_fault = clear; h.disconnected = disconnected;
     h.service_context = &m->motor; h.service_flags = cp_motor_service_flags; h.service = cp_motor_service_dispatch;
     cp_endpoint_init(&m->endpoint, &h, 123);
-    CpMotorHooks motor = {m, status, enable, stop, control}; cp_motor_service_init(&m->motor, &m->endpoint, &motor);
+    CpMotorHooks motor = {m, status, enable, stop, control, NULL, NULL}; cp_motor_service_init(&m->motor, &m->endpoint, &motor);
 }
 static void deliver(Fixture *m, const CpFrame *f) {
     uint8_t bytes[CP_MAX_FRAME]; const size_t n = cp_encode(f, bytes, sizeof(bytes)); assert(n);

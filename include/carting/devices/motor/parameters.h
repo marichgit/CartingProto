@@ -1,46 +1,38 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #ifndef CARTING_MOTOR_PARAMETERS_H
 #define CARTING_MOTOR_PARAMETERS_H
-/* Append IDs; never insert, reorder or leave holes. */
+#include <stdint.h>
+
+/* Preserve existing wire IDs. Removed IDs stay reserved. This order also
+ * defines the uint16_t values in MOTOR_SET_CONFIG. */
+#define CP_MOTOR_PARAMETERS(X)                       \
+    X(PHASE_LIMIT_MA, phase_limit_ma, 1)              \
+    X(DC_LIMIT_MA, dc_limit_ma, 2)                    \
+    X(SPEED_LIMIT_RPM, speed_limit_rpm, 3)            \
+    X(BRAKE_PHASE_MA, brake_phase_ma, 4)              \
+    X(REGEN_LIMIT_MA, regen_limit_ma, 5)              \
+    X(FIELD_WEAK_ENABLE, field_weak_enable, 25)       \
+    X(FIELD_WEAK_HIGH, field_weak_high, 26)           \
+    X(FIELD_WEAK_LOW, field_weak_low, 27)             \
+    X(FIELD_WEAK_MA, field_weak_ma, 28)               \
+    X(TRACTION_RAMP_PER_S, traction_ramp_per_s, 34)   \
+    X(BRAKE_RAMP_PER_S, brake_ramp_per_s, 35)         \
+    X(DISCHARGE_LIMIT_MA, discharge_limit_ma, 36)     \
+    X(DEFAULT_MODE, default_mode, 38)                \
+    X(BUZZER_VOLUME, buzzer_volume, 39)
+
 enum {
-    CP_MOTOR_PARAM_PHASE_LIMIT_MA = 1,
-    CP_MOTOR_PARAM_DC_LIMIT_MA = 2,
-    CP_MOTOR_PARAM_SPEED_LIMIT_RPM = 3,
-    CP_MOTOR_PARAM_BRAKE_PHASE_MA = 4,
-    CP_MOTOR_PARAM_REGEN_LIMIT_MA = 5,
-    CP_MOTOR_PARAM_REGEN_START_MV = 6,
-    CP_MOTOR_PARAM_REGEN_STOP_MV = 7,
-    CP_MOTOR_PARAM_UNDER_VOLTAGE_MV = 8,
-    CP_MOTOR_PARAM_BATTERY_CELLS = 9,
-    CP_MOTOR_PARAM_BATTERY_CAL_ADC = 10,
-    CP_MOTOR_PARAM_BATTERY_CAL_MV = 11,
-    CP_MOTOR_PARAM_TEMP_ADC_LOW = 12,
-    CP_MOTOR_PARAM_TEMP_ADC_HIGH = 13,
-    CP_MOTOR_PARAM_TEMP_LOW_DECI_C = 14,
-    CP_MOTOR_PARAM_TEMP_HIGH_DECI_C = 15,
-    CP_MOTOR_PARAM_TEMP_PROTECTION = 16,
-    CP_MOTOR_PARAM_TEMP_STOP_DECI_C = 17,
-    CP_MOTOR_PARAM_ADC1_MIN = 18,
-    CP_MOTOR_PARAM_ADC1_MID = 19,
-    CP_MOTOR_PARAM_ADC1_MAX = 20,
-    CP_MOTOR_PARAM_ADC2_MIN = 21,
-    CP_MOTOR_PARAM_ADC2_MID = 22,
-    CP_MOTOR_PARAM_ADC2_MAX = 23,
-    CP_MOTOR_PARAM_INPUT_DEADBAND = 24,
-    CP_MOTOR_PARAM_FIELD_WEAK_ENABLE = 25,
-    CP_MOTOR_PARAM_FIELD_WEAK_HIGH = 26,
-    CP_MOTOR_PARAM_FIELD_WEAK_LOW = 27,
-    CP_MOTOR_PARAM_FIELD_WEAK_MA = 28,
-    CP_MOTOR_PARAM_INPUT_LAYOUT = 29,
-    CP_MOTOR_PARAM_LEFT_DIRECTION = 30,
-    CP_MOTOR_PARAM_RIGHT_DIRECTION = 31,
-    CP_MOTOR_PARAM_COMMAND_TIMEOUT_MS = 32,
-    CP_MOTOR_PARAM_FAILSAFE_BRAKE = 33,
-    CP_MOTOR_PARAM_TRACTION_RAMP_PER_S = 34,
-    CP_MOTOR_PARAM_BRAKE_RAMP_PER_S = 35,
-    CP_MOTOR_PARAM_DISCHARGE_LIMIT_MA = 36,
-    CP_MOTOR_PARAM_OVER_VOLTAGE_MV = 37,
-    CP_MOTOR_PARAM_DEFAULT_MODE = 38,
-    CP_MOTOR_PARAMETER_COUNT = 38
+#define CP_MOTOR_ID(name, field, id) CP_MOTOR_PARAM_##name = id,
+    CP_MOTOR_PARAMETERS(CP_MOTOR_ID)
+#undef CP_MOTOR_ID
+#define CP_MOTOR_COUNT(name, field, id) + 1
+    CP_MOTOR_PARAMETER_COUNT = 0 CP_MOTOR_PARAMETERS(CP_MOTOR_COUNT)
+#undef CP_MOTOR_COUNT
 };
+
+typedef struct {
+#define CP_MOTOR_FIELD(name, field, id) uint16_t field;
+    CP_MOTOR_PARAMETERS(CP_MOTOR_FIELD)
+#undef CP_MOTOR_FIELD
+} CpMotorConfig;
 #endif

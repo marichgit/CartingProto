@@ -78,11 +78,30 @@ bool cp_unpack_control(const CpFrame *f, CpMotorControl *v) {
     if (c.brake) c.left = c.right = 0;
     *v = c; return true;
 }
+enum { MOTOR_CONFIG_LENGTH = 4 + 2 * CP_MOTOR_PARAMETER_COUNT };
+_Static_assert(MOTOR_CONFIG_LENGTH <= CP_MAX_PAYLOAD, "Motor config exceeds frame size");
+
+void cp_pack_motor_config(CpFrame *f, uint16_t seq, uint32_t session, const CpMotorConfig *config) {
+    cp_pack_session(f, CP_MOTOR_SET_CONFIG, seq, session);
+    f->length = MOTOR_CONFIG_LENGTH;
+    uint8_t *out = f->payload + 4;
+#define CP_WRITE_SETTING(name, field, id) cp_write16(out, config->field); out += 2;
+    CP_MOTOR_PARAMETERS(CP_WRITE_SETTING)
+#undef CP_WRITE_SETTING
+}
+
+void cp_pack_motor_buzzer(CpFrame *f, uint16_t seq, uint32_t session, bool enabled) {
+    cp_pack_session(f, CP_MOTOR_SET_BUZZER, seq, session);
+    f->length = 5;
+    f->payload[4] = enabled;
+}
+
 void cp_motor_service_init(CpMotorService *s, CpEndpoint *e, const CpMotorHooks *h) {
     memset(s, 0, sizeof(*s)); s->endpoint = e; s->hooks = *h;
 }
 uint8_t cp_motor_service_flags(void *context, const CpFrame *f) {
     (void)context;
+    if (f->type == CP_MOTOR_SET_BUZZER || f->type == CP_MOTOR_SET_CONFIG) return CP_SERVICE_SESSION;
     if (f->type != CP_MOTOR_SET_CONTROL) return 0;
     return (uint8_t)(CP_SERVICE_SESSION | ((f->length == 12u && (f->payload[11] & CP_MOTOR_ACK_REQUESTED)) ? 0u : CP_SERVICE_STREAM));
 }
@@ -98,6 +117,21 @@ CpResult cp_motor_service_dispatch(void *context, const CpFrame *f, CpFrame *res
         status.session_id = s->endpoint->session_id;
         status.last_control_sequence = s->endpoint->last_control_sequence;
         cp_pack_status(response, f->sequence, &status); return CP_OK;
+    }
+    if (f->type == CP_MOTOR_SET_BUZZER) {
+        if (f->length != 5u) return CP_BAD_LENGTH;
+        if (f->payload[4] > 1u) return CP_BAD_VALUE;
+        return h->set_buzzer ? h->set_buzzer(h->context, f->payload[4] != 0u) : CP_UNSUPPORTED;
+    }
+    if (f->type == CP_MOTOR_SET_CONFIG) {
+        if (f->length != MOTOR_CONFIG_LENGTH) return CP_BAD_LENGTH;
+        if (!h->set_config) return CP_UNSUPPORTED;
+        CpMotorConfig config;
+        const uint8_t *in = f->payload + 4;
+#define CP_READ_SETTING(name, field, id) config.field = cp_read16(in); in += 2;
+        CP_MOTOR_PARAMETERS(CP_READ_SETTING)
+#undef CP_READ_SETTING
+        return h->set_config(h->context, &config);
     }
     if (f->type != CP_MOTOR_SET_CONTROL) return CP_UNSUPPORTED;
     CpMotorControl c;
